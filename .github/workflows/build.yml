@@ -1,0 +1,37 @@
+name: Build mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan project
+        run: |
+          arsip=$(ls tiang-listrik-jepang*.zip 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$arsip" ]; then
+            mkdir proj
+            unzip -q "$arsip" -d proj
+          else
+            f=$(find . -name settings.gradle | head -n1)
+            if [ -z "$f" ]; then
+              echo "settings.gradle tidak ditemukan. Isi repo:"
+              ls -laR . -I .git
+              exit 1
+            fi
+            cp -r "$(dirname "$f")" /tmp/proj
+            mv /tmp/proj proj
+          fi
+          ls -la proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.8
+      - run: gradle build --stacktrace
+        working-directory: proj
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiangjp-jar
+          path: proj/build/libs/*.jar
